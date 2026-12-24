@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ネクロニカ CCFOLIA キット 頒布版 ver.1.0</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">LOCAL TOOL / 頒布版 ver.1.0</p>
+      <h1>ネクロニカ CCFOLIA キット</h1>
+      <p>キャラクター保管所のテキストを貼るだけで、CCFOLIA用の盤面とパーツを生成します。</p>
+    </div>
+    <div class="status" id="status" aria-live="polite">待機中</div>
+  </header>
+
+  <nav class="stepper" aria-label="手順">
+    <div class="step" data-step="0"><span class="step-badge">0</span><span class="step-label">作成対象</span></div>
+    <div class="step-line"></div>
+    <div class="step" data-step="1"><span class="step-badge">1</span><span class="step-label">貼り付け</span></div>
+    <div class="step-line"></div>
+    <div class="step" data-step="2"><span class="step-badge">2</span><span class="step-label">確認・修正</span></div>
+    <div class="step-line"></div>
+    <div class="step" data-step="3"><span class="step-badge">3</span><span class="step-label">出力</span></div>
+  </nav>
+
+  <main>
+    <section class="card">
+      <div class="section-title">
+        <div>
+          <h2><span class="h-badge">0</span>作成対象</h2>
+          <p>ドールかエネミーかを選んでください。エネミーは解析前に分類を指定します。</p>
+        </div>
+        <button id="loadSamples" class="subtle" type="button">サンプルを復元</button>
+      </div>
+      <div class="segmented" id="kitModeSeg" role="tablist" aria-label="作成対象">
+        <button type="button" data-value="doll" class="seg-btn active">ドール</button>
+        <button type="button" data-value="enemy" class="seg-btn">エネミー</button>
+      </div>
+      <select id="kitMode" class="sr-only" aria-hidden="true" tabindex="-1">
+        <option value="doll" selected>ドール</option>
+        <option value="enemy">エネミー</option>
+      </select>
+    </section>
+
+    <section class="card" id="inputSection">
+      <div id="dollInputBlock">
+        <div class="section-title">
+          <div>
+            <h2><span class="h-badge">1</span>キャラクターシートを貼る</h2>
+            <p>キャラクター保管所の「テキスト出力」を、そのまま貼り付けます。テキストファイルを枠へドラッグ＆ドロップしても読み込めます。</p>
+          </div>
+        </div>
+        <div class="field-row">
+          <span class="field-label">プレイヤー人数</span>
+          <div class="segmented small" id="playerCountSeg" role="tablist" aria-label="プレイヤー人数">
+            <button type="button" data-value="2" class="seg-btn active">2人</button>
+            <button type="button" data-value="3" class="seg-btn">3人</button>
+            <button type="button" data-value="4" class="seg-btn">4人</button>
+          </div>
+          <select id="playerCount" class="sr-only" aria-hidden="true" tabindex="-1">
+            <option value="2" selected>2人</option>
+            <option value="3">3人</option>
+            <option value="4">4人</option>
+          </select>
+        </div>
+        <div class="player-input-grid">
+          <label class="player-input" data-player="1"><span>PL1</span><textarea id="pl1Text" spellcheck="false" placeholder="PL1のテキスト出力を貼り付け"></textarea><span class="char-chip" data-for="pl1Text"></span></label>
+          <label class="player-input" data-player="2"><span>PL2</span><textarea id="pl2Text" spellcheck="false" placeholder="PL2のテキスト出力を貼り付け"></textarea><span class="char-chip" data-for="pl2Text"></span></label>
+          <label class="player-input hidden" data-player="3"><span>PL3</span><textarea id="pl3Text" spellcheck="false" placeholder="PL3のテキスト出力を貼り付け"></textarea><span class="char-chip" data-for="pl3Text"></span></label>
+          <label class="player-input hidden" data-player="4"><span>PL4</span><textarea id="pl4Text" spellcheck="false" placeholder="PL4のテキスト出力を貼り付け"></textarea><span class="char-chip" data-for="pl4Text"></span></label>
+        </div>
+      </div>
+
+      <div id="enemyInputBlock" class="hidden">
+        <div class="section-title">
+          <div>
+            <h2><span class="h-badge">1</span>エネミーデータをまとめて貼る</h2>
+            <p>複数体のキャラクター保管所テキストを連続で貼り付けられます。「タイトル：」ごとに自動分割します。</p>
+          </div>
+          <button id="splitEnemies" class="subtle" type="button">貼り付け内容を分割</button>
+        </div>
+        <label class="player-input">
+          <span>ENEMIES</span>
+          <textarea id="enemyBatchText" spellcheck="false" placeholder="エネミーデータを複数体まとめて貼り付け"></textarea><span class="char-chip" data-for="enemyBatchText"></span>
+        </label>
+        <div id="enemyPreList" class="enemy-prelist"></div>
+        <p class="hint">分割後、それぞれを「サヴァント / ホラー / レギオン」に分類してからまとめて解析します。</p>
+      </div>
+
+      <div class="action-bar">
+        <button id="analyze" class="primary" type="button">解析する</button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="reviewSection">
+      <div class="section-title">
+        <div>
+          <h2><span class="h-badge">2</span>解析結果を確認・修正</h2>
+          <p>判定補正やチャット文を、生成前に確認できます。</p>
+        </div>
+        <button id="rebuildCommands" class="subtle" type="button">チャット文を再生成</button>
+      </div>
+
+      <div id="dollReviewBlock">
+        <div class="tabs">
+          <button class="tab active" data-tab="pl1" data-player="1" type="button">PL1</button>
+          <button class="tab" data-tab="pl2" data-player="2" type="button">PL2</button>
+          <button class="tab hidden" data-tab="pl3" data-player="3" type="button">PL3</button>
+          <button class="tab hidden" data-tab="pl4" data-player="4" type="button">PL4</button>
+        </div>
+        <div id="reviewPl1" class="review-pane"></div>
+        <div id="reviewPl2" class="review-pane hidden"></div>
+        <div id="reviewPl3" class="review-pane hidden"></div>
+        <div id="reviewPl4" class="review-pane hidden"></div>
+      </div>
+      <div id="enemyReviewBlock" class="hidden">
+        <div id="reviewEnemy" class="review-pane"></div>
+      </div>
+    </section>
+
+    <section class="card hidden" id="outputSection">
+      <h2><span class="h-badge">3</span>配置と出力</h2>
+      <div id="dollOutputSettings" class="settings-grid">
+        <label>ボード開始Y<input id="equipmentY" type="number" value="35"></label>
+        <label>キャラクター駒Y<input id="charY" type="number" value="0"></label>
+      </div>
+      <div id="enemyOutputInfo" class="hidden">
+        <p class="hint">
+          エネミー用の盤面・パーツはすべてマーカーパネルで生成します。<br>
+          複数体は貼り付け順に自動整列します。ホラーはマニューバ数で自動判別します（5つまで小型／10つまで中型／20まで大型）。<br>
+          ホラー・レギオンのパーツ画像は共通エネミーパーツを使用します。
+        </p>
+      </div>
+      <div class="action-bar">
+        <button id="generate" class="primary" type="button">CCFOLIAルームZIPを生成</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>入力内容は外部へ送信されず、このブラウザ内だけで処理されます。</footer>
+
+  <div class="toast" id="uxToast" role="status"></div>
+
+  <script src="jszip.min.js"></script>
+  <script src="template_base64.js"></script>
+  <script src="assets_base64.js"></script>
+  <script src="app.js"></script>
+  <script>
+  (function(){
+    "use strict";
+    var $ = function(id){ return document.getElementById(id); };
+
+    /* セグメントコントロール → 既存selectへ橋渡し */
+    function wireSegmented(segId, selectId){
+      var seg = $(segId), sel = $(selectId);
+      if(!seg || !sel) return;
+      function sync(){
+        seg.querySelectorAll(".seg-btn").forEach(function(b){
+          b.classList.toggle("active", b.dataset.value === sel.value);
+        });
+      }
+      seg.addEventListener("click", function(e){
+        var btn = e.target.closest(".seg-btn");
+        if(!btn || btn.classList.contains("active")) return;
+        sel.value = btn.dataset.value;
+        sel.dispatchEvent(new Event("change", {bubbles:true}));
+        sync();
+      });
+      sel.addEventListener("change", sync);
+      sync();
+    }
+    wireSegmented("kitModeSeg", "kitMode");
+    wireSegmented("playerCountSeg", "playerCount");
+
+    /* 文字数チップ */
+    document.querySelectorAll(".char-chip").forEach(function(chip){
+      var ta = $(chip.dataset.for);
+      if(!ta) return;
+      function update(){
+        var n = ta.value.length;
+        chip.textContent = n ? (n.toLocaleString() + " 文字") : "";
+        chip.classList.toggle("filled", n > 0);
+      }
+      ta.addEventListener("input", update);
+      setInterval(update, 1200);
+      update();
+    });
+
+    /* テキストファイルのドラッグ＆ドロップ */
+    document.querySelectorAll("textarea").forEach(function(ta){
+      ["dragenter","dragover"].forEach(function(ev){
+        ta.addEventListener(ev, function(e){ e.preventDefault(); ta.classList.add("droppable"); });
+      });
+      ["dragleave","drop"].forEach(function(ev){
+        ta.addEventListener(ev, function(e){ e.preventDefault(); ta.classList.remove("droppable"); });
+      });
+      ta.addEventListener("drop", function(e){
+        var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if(!f) return;
+        f.text().then(function(t){
+          ta.value = t;
+          ta.dispatchEvent(new Event("input", {bubbles:true}));
+          toast("ファイルを読み込みました");
+        });
+      });
+    });
+
+    /* ステッパーと自動スクロール */
+    var review = $("reviewSection"), output = $("outputSection");
+    function stepState(){
+      var cur = 1;
+      if(review && !review.classList.contains("hidden")) cur = 2;
+      if(output && !output.classList.contains("hidden")) cur = 3;
+      document.querySelectorAll(".stepper .step").forEach(function(s){
+        var n = Number(s.dataset.step);
+        s.classList.toggle("done", n < cur || (cur === 3 && n === 3));
+        s.classList.toggle("current", n === cur);
+      });
+    }
+    function watch(sec){
+      if(!sec) return;
+      new MutationObserver(function(){
+        stepState();
+        if(!sec.classList.contains("hidden")){
+          sec.scrollIntoView({behavior:"smooth", block:"start"});
+        }
+      }).observe(sec, {attributes:true, attributeFilter:["class"]});
+    }
+    watch(review); watch(output); stepState();
+
+    /* ステータスのトースト表示 */
+    var toastEl = $("uxToast"), toastTimer = null;
+    function toast(msg){
+      if(!msg) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+    }
+    var statusEl = $("status"), lastStatus = statusEl ? statusEl.textContent : "";
+    if(statusEl){
+      new MutationObserver(function(){
+        var t = statusEl.textContent;
+        if(t && t !== lastStatus){ lastStatus = t; toast(t); }
+      }).observe(statusEl, {childList:true, characterData:true, subtree:true});
+    }
+  })();
+  </script>
+</body>
+</html>
